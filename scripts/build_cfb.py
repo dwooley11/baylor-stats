@@ -50,7 +50,10 @@ def compact(s):
             [a["athlete"].get("displayName"), a["athlete"].get("jersey") or "", a["athlete"].get("id") or "", a.get("stats") or []]
             for a in c.get("athletes", [])]} for c in p.get("statistics", [])}
     drives, plays = [], []
-    for i, dr in enumerate((s.get("drives") or {}).get("previous", []) + ([s["drives"]["current"]] if (s.get("drives") or {}).get("current") else [])):
+    # ESPN repeats the drive in progress in both "previous" and "current"; keep one copy per drive id
+    _all, _seen = (s.get("drives") or {}).get("previous", []) + ([s["drives"]["current"]] if (s.get("drives") or {}).get("current") else []), set()
+    _drives = [d for d in _all if not (d.get("id") in _seen or _seen.add(d.get("id")))] if all(d.get("id") for d in _all) else _all
+    for i, dr in enumerate(_drives):
         tid = (dr.get("team") or {}).get("id")
         a0, b0 = dr.get("start") or {}, dr.get("end") or {}
         drives.append({"team": tid, "result": dr.get("result") or dr.get("displayResult"), "label": dr.get("displayResult"), "isScore": bool(dr.get("isScore")),

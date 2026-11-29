@@ -558,7 +558,9 @@ function compact(s){
   (s.boxscore.players || []).forEach(p => { box[p.team.id] = {}; (p.statistics || []).forEach(c => box[p.team.id][c.name] = {keys: c.keys || [],
     athletes: (c.athletes || []).map(a => [a.athlete.displayName, a.athlete.jersey || "", a.athlete.id || "", a.stats || []])}); });
   const drives = [], plays = [];
-  const all = ((s.drives || {}).previous || []).concat((s.drives || {}).current ? [s.drives.current] : []);
+  // ESPN repeats the drive in progress in both "previous" and "current"; keep one copy of each drive id
+  const seen = new Set(), all = ((s.drives || {}).previous || []).concat((s.drives || {}).current ? [s.drives.current] : [])
+    .filter(dr => { const k = dr.id || JSON.stringify([dr.team && dr.team.id, dr.start, dr.description]); if (seen.has(k)) return false; seen.add(k); return true; });
   all.forEach((dr, i) => { const tid = (dr.team || {}).id;
     const a0 = dr.start || {}, b0 = dr.end || {};
     drives.push({team: tid, result: dr.result || dr.displayResult, label: dr.displayResult, isScore: !!dr.isScore, start: a0.yardLine, plays: dr.offensivePlays, yds: dr.yards,
