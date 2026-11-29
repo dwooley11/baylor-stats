@@ -30,6 +30,12 @@ jobs:
           curl -fsSL -o /tmp/logo.png "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/239.png"
           python scripts/make_icon.py /tmp/logo.png .
       # Each attempt uploads under its own name, so a re-run never finds two "github-pages" artifacts.
+      # Stamp this deploy's version into the pages and version.json, so an open page can notice a newer deploy and reload itself
+      - name: Stamp build version
+        run: |
+          v="${GITHUB_SHA::7}-${{ github.run_number }}"
+          sed -i "s/__BUILD__/$v/g" index.html basketball/index.html football/index.html
+          printf '{"v":"%s"}\n' "$v" > version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
