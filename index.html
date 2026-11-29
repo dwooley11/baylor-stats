@@ -34,5 +34,19 @@ a.tile{display:flex;justify-content:space-between;align-items:center;background:
   <a class="tile" href="basketball/index.html"><div><h2>Men's Basketball</h2></div><div class="go">›</div></a>
   <a class="tile" href="football/index.html"><div><h2>Football</h2></div><div class="go">›</div></a>
 </div>
+<script>
+/* Auto-update: if a newer deploy is live than this (possibly cached) copy of the page, reload once to get it */
+(function(){
+  var BUILD = "__BUILD__"; if (BUILD.indexOf("__") === 0) return;
+  function check(){
+    fetch("version.json?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if (!j || !j.v || j.v === BUILD) return;
+      var k = "bs-reloaded-" + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch(e){}
+      location.reload();
+    }).catch(function(){});
+  }
+  check(); document.addEventListener("visibilitychange", function(){ if (!document.hidden) check(); });
+})();
+</script>
 </body>
 </html>
