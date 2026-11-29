@@ -589,7 +589,11 @@ function classify(r){
     p.complete = !p.int && (/Pass Reception|Passing Touchdown|Pass Completion/.test(type) || /pass complete/i.test(t));
     const d = t.match(/\b(short|deep) (left|middle|right)\b/i); if (d){ p.depthWord = d[1].toLowerCase(); p.dir = d[2].toLowerCase(); }
     const sp = t.match(/(?:caught at|thrown to) (?:the )?([A-Za-z.&' ]+?)\s?(\d{1,2})\b/);
-    if (sp && yte != null){ const bayTok = /^(Baylor|BAY)$/i.test(sp[1].trim()); const own = team === BAY ? bayTok : !bayTok; const tgtYte = own ? 100 - +sp[2] : +sp[2]; p.air = yte - tgtYte; }
+    // interceptions usually log no "caught at" spot: use where it was picked off ("intercepted by #2 J.Mayo at HOU23")
+    const isp = !sp && p.int ? t.match(/intercepted by .*? at (?:the )?([A-Za-z.&' ]+?)\s?(\d{1,2})\b/) : null;
+    const spot = sp || isp;
+    if (spot && yte != null){ const bayTok = /^(Baylor|BAY)$/i.test(spot[1].trim()); const own = team === BAY ? bayTok : !bayTok; const tgtYte = own ? 100 - +spot[2] : +spot[2]; p.air = yte - tgtYte; }
+    if (p.int && !p.dir && p.air != null){ p.dir = "middle"; p.dirGuess = true; }
     const tg = t.match(/pass (?:complete|incomplete|intercepted)?(?: (?:short|deep) (?:left|middle|right))? ?(?:to|intended for) (?:#(\d+) )?([A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*)/);
     if (tg){ p.tgtNo = tg[1] || null; p.tgtName = tg[2]; }
     const qb = t.match(/(?:#(\d+) )?([A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*) pass/); if (qb){ p.qbNo = qb[1] || null; p.qbName = qb[2]; }
@@ -768,7 +772,7 @@ function qbCard(m){
       <svg viewBox="0 0 ${W} ${H}" id="passsvg">${grid}${seps}<text x="${W - R + 4}" y="${y(0) + 5}" font-size="14" fill="#6f6a5e" font-family="Oswald,sans-serif">LOS</text>${dots}${labs}</svg>
       <div class="lgd"><span><i class="lg cmp"></i>Complete</span><span><i class="lg inc"></i>Incomplete</span><span><i class="lg td"></i>Touchdown</span><span style="color:var(--red)">✕ Interception</span></div>
       <div class="bk">${bk.map(([lab, v]) => `<div><span class="lbl">${lab}</span><b>${v.c}-${v.a}</b><small>${v.y} yds${v.td ? ", " + v.td + " TD" : ""}</small></div>`).join("")}</div>
-      <div class="foot">Each dot is a pass, placed where it was caught or thrown to, from ESPN play-by-play. ESPN logs direction only as left, middle or right, so dots are spread within each third. Yards in the splits include yards after the catch.${noSpot ? ` ${noSpot} throw${noSpot === 1 ? "" : "s"} without a logged spot not shown.` : ""}</div>`
+      <div class="foot">Each dot is a pass, placed where it was caught or thrown to, from ESPN play-by-play. ESPN logs direction only as left, middle or right, so dots are spread within each third. Yards in the splits include yards after the catch.${charted.some(p => p.dirGuess) ? " ESPN doesn't log a direction for most interceptions, so those sit in the middle third at the depth where they were picked off." : ""}${noSpot ? ` ${noSpot} throw${noSpot === 1 ? "" : "s"} without a logged spot not shown.` : ""}</div>`
       : `<div class="note">ESPN didn't log pass direction or depth for this game, so there's no pass chart. ESPN started logging them partway through 2025.</div>`}</div></div>`;
 }
 
